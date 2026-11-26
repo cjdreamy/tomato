@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timer & Stopwatch</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: rgb(49, 44, 44);
+      color: #f5f5f5;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    .time {
+      font-size: clamp(4.5rem, 20vw, 16rem);
+      font-weight: 900;
+      line-height: 1;
+      margin: 1.5rem 0;
+      text-align: center;
+      letter-spacing: -0.04em;
+      color: #f5f5f5;
+      font-variant-numeric: tabular-nums; /* Prevents numbers from jittering as they tick */
+    }
+
+    .modes, .controls, .timer-setup {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .timer-setup {
+      margin-bottom: 1rem;
+      display: none; /* Hidden in stopwatch mode */
+    }
+
+    button, input {
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button {
+      background: #443d3d;
+      color: #f5f5f5;
+      transition: background 0.15s;
+    }
+
+    button:hover {
+      background: #5c5353;
+    }
+
+    button.active {
+      background: #f5f5f5;
+      color: #1a1a1a;
+    }
+
+    input {
+      width: 90px;
+      text-align: center;
+      background: #242020;
+      color: #f5f5f5;
+      cursor: text;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mode Switcher -->
+  <div class="modes">
+    <button id="btn-stopwatch" class="active" onclick="setMode('stopwatch')">Stopwatch</button>
+    <button id="btn-timer" onclick="setMode('timer')">Timer</button>
+  </div>
+
+  <!-- Timer Inputs (Only visible in Timer mode) -->
+  <div class="timer-setup" id="timer-setup">
+    <input type="number" id="input-min" min="0" max="99" value="5" placeholder="Min">
+    <input type="number" id="input-sec" min="0" max="59" value="0" placeholder="Sec">
+    <button onclick="applyTimerInput()">Set</button>
+  </div>
+
+  <!-- Main Display -->
+  <h1 class="time" id="display">00:00.00</h1>
+
+  <!-- Start / Pause / Reset -->
+  <div class="controls">
+    <button id="btn-start" onclick="toggleStart()">Start</button>
+    <button onclick="reset()">Reset</button>
+  </div>
+
+  <script>
+    let mode = 'stopwatch'; // 'stopwatch' or 'timer'
+    let isRunning = false;
+    let intervalId = null;
+
+    // Time tracking in milliseconds
+    let elapsedMs = 0;
+    let remainingMs = 5 * 60 * 1000; // Default 5 minutes
+    let lastTick = 0;
+
+    const display = document.getElementById('display');
+    const startBtn = document.getElementById('btn-start');
+    const timerSetup = document.getElementById('timer-setup');
+
+    function formatTime(ms) {
+      if (ms < 0) ms = 0;
+      const totalSeconds = Math.floor(ms / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const centiseconds = Math.floor((ms % 1000) / 10);
+
+      const m = String(minutes).padStart(2, '0');
+      const s = String(seconds).padStart(2, '0');
+      const cs = String(centiseconds).padStart(2, '0');
+
+      return `${m}:${s}.${cs}`;
+    }
+
+    function updateDisplay() {
+      display.textContent = mode === 'stopwatch' 
+        ? formatTime(elapsedMs) 
+        : formatTime(remainingMs);
+    }
+
+    function toggleStart() {
+      if (isRunning) {
+        pause();
+      } else {
+        start();
+      }
+    }
+
+    function start() {
+      if (mode === 'timer' && remainingMs <= 0) return;
+
+      isRunning = true;
+      startBtn.textContent = 'Pause';
+      startBtn.classList.add('active');
+      lastTick = Date.now();
+
+      intervalId = setInterval(() => {
+        const now = Date.now();
+        const delta = now - lastTick;
+        lastTick = now;
+
+        if (mode === 'stopwatch') {
+          elapsedMs += delta;
+        } else {
+          remainingMs -= delta;
+          if (remainingMs <= 0) {
+            remainingMs = 0;
+            pause();
+            alert("Time's up!");
+          }
+        }
+        updateDisplay();
+      }, 10);
+    }
+
+    function pause() {
+      isRunning = false;
+      clearInterval(intervalId);
+      startBtn.textContent = 'Start';
+      startBtn.classList.remove('active');
+    }
+
+    function reset() {
+      pause();
+      if (mode === 'stopwatch') {
+        elapsedMs = 0;
+      } else {
+        applyTimerInput();
+      }
+      updateDisplay();
+    }
+
+    function applyTimerInput() {
+      pause();
+      const mins = parseInt(document.getElementById('input-min').value) || 0;
+      const secs = parseInt(document.getElementById('input-sec').value) || 0;
+      remainingMs = (mins * 60 + secs) * 1000;
+      updateDisplay();
+    }
+
+    function setMode(newMode) {
+      pause();
+      mode = newMode;
+
+      document.getElementById('btn-stopwatch').classList.toggle('active', mode === 'stopwatch');
+      document.getElementById('btn-timer').classList.toggle('active', mode === 'timer');
+      timerSetup.style.display = mode === 'timer' ? 'flex' : 'none';
+
+      updateDisplay();
+    }
+  </script>
+</body>
+</html>
